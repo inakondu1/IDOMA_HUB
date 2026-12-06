@@ -5,6 +5,9 @@ import "log"
 // recordRewardActivity records potential activity for later review.
 // It does not calculate money or trigger a payout.
 func recordRewardActivity(userID int, postID string, activityType string, activityKey string) {
+	if !creatorMonetizationEnabled() {
+		return
+	}
 	if activityType != "like" && activityType != "comment" {
 		return
 	}

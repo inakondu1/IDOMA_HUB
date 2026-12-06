@@ -167,6 +167,16 @@ func videoWatchCompleteHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !creatorMonetizationEnabled() {
+		if err := tx.Commit(); err != nil {
+			log.Println("Unable to complete video watch session while monetization is paused:", err)
+			http.Error(w, "Unable to complete video watch session.", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
 	_, err = tx.Exec(`
 		INSERT INTO reward_activity (
 			user_id, creator_id, post_id, activity_type, activity_key,

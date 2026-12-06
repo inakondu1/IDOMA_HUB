@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{.Title}}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #080808; color: #f4f4f4; font-family: Arial, sans-serif; }
+        header { background: #b5121b; padding: 18px; }
+        header a, a { color: #ff777d; text-decoration: none; font-weight: bold; }
+        header a { color: white; }
+        main { max-width: 1000px; margin: 25px auto; padding: 18px; }
+        .card { background: #151515; border: 1px solid #333; border-radius: 12px; padding: 20px; margin-bottom: 18px; overflow-wrap: anywhere; }
+        h1, h2, h3 { margin-top: 0; }
+        p { line-height: 1.5; color: #ddd; }
+        label { display: block; margin: 12px 0 6px; }
+        textarea, select { width: 100%; padding: 11px; background: #090909; border: 1px solid #555; color: white; border-radius: 6px; }
+        textarea { min-height: 70px; }
+        input[type="checkbox"] { width: auto; margin-right: 8px; }
+        button { margin-top: 12px; padding: 11px 14px; background: #b5121b; color: white; border: 0; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .message { padding: 12px; background: #202020; border-radius: 8px; }
+        .muted { color: #aaa; }
+    </style>
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#b5121b">
+</head>
+<body>
+<header><a href="/dashboard">IDOMA HUB · Administration</a></header>
+<main>
+    <p><a href="/admin/monetization">← Creator administration</a></p>
+    <h1>Review Idoma suggestions</h1>
+    <p>Approving a suggestion adds it to the verified translation dictionary. Confirm that a fluent Idoma speaker checked the wording, tone marks, and dialect first.</p>
+    {{if .Message}}<p class="message">{{.Message}}</p>{{end}}
+    {{if .Suggestions}}
+        {{range .Suggestions}}
+        <section class="card">
+            <h2>Suggestion #{{.ID}}</h2>
+            <p><strong>Submitted by:</strong> {{.Username}} · {{.CreatedAt}}</p>
+            <p><strong>English:</strong><br>{{.English}}</p>
+            <p><strong>Suggested Idoma:</strong><br>{{.Idoma}}</p>
+            <p><strong>Contributor's dialect:</strong> {{.Dialect}}</p>
+            <p><strong>Source/basis:</strong> {{.Source}}</p>
+            {{if .Notes}}<p><strong>Notes:</strong><br>{{.Notes}}</p>{{end}}
+            <form method="POST" action="/admin/idoma-suggestions">
+                <input type="hidden" name="suggestion_id" value="{{.ID}}">
+                <label for="decision-{{.ID}}">Decision</label>
+                <select id="decision-{{.ID}}" name="decision" required>
+                    <option value="">Choose…</option>
+                    <option value="approved">Approve as verified</option>
+                    <option value="rejected">Reject</option>
+                </select>
+                <label>
+                    <input type="checkbox" name="speaker_confirmed" value="yes">
+                    A fluent Idoma speaker reviewed this translation.
+                </label>
+                <label for="speaker-dialect-{{.ID}}">Reviewing speaker's dialect (required to approve)</label>
+                <select id="speaker-dialect-{{.ID}}" name="speaker_dialect">
+                    <option value="Unspecified">Unspecified</option>
+                    <option>Otukpo</option><option>Edumoga</option><option>Oglewu</option>
+                    <option>Agatu</option><option>Ado</option><option>Okpoga</option>
+                    <option>Otukpa</option><option>Orokam</option><option>Owukpa</option>
+                    <option>Other</option>
+                </select>
+                <label for="review-note-{{.ID}}">Review note</label>
+                <textarea id="review-note-{{.ID}}" name="review_note" maxlength="1500" placeholder="Optional context or reason for rejection"></textarea>
+                <button type="submit">Save review</button>
+            </form>
+        </section>
+        {{end}}
+    {{else}}
+        <section class="card"><p>No suggestions are waiting for review.</p></section>
+    {{end}}
+    <p><a href="/dashboard">Back to dashboard</a></p>
+</main>
+</body>
+</html>

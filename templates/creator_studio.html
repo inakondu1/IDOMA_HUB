@@ -34,6 +34,13 @@
     <div class="card">
         <h2>Account monetization</h2>
         {{if .Message}}<p class="message">{{.Message}}</p>{{end}}
+        {{if not .Enabled}}
+            <p class="message">Creator monetization is temporarily paused across IDOMA HUB. New applications, approvals, and reward activity are disabled. Existing application records are kept.</p>
+            {{if ne .Status "not_applied"}}
+                <p>Previous application status: <span class="status">{{.Status}}</span></p>
+                {{if .Note}}<p><strong>Your application note:</strong><br>{{.Note}}</p>{{end}}
+            {{end}}
+        {{else}}
         {{if eq .Status "not_applied"}}
             <p>Your account is not monetized. Submit an application for administrator review.</p>
             <form method="POST" action="/creator-studio">
@@ -55,6 +62,7 @@
             {{else if eq .Status "suspended"}}
                 <p>Monetization on your account is currently suspended. Contact IDOMA HUB support if you need clarification.</p>
             {{end}}
+        {{end}}
         {{end}}
     </div>
     <p><a href="/dashboard">Back to dashboard</a></p>

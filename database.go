@@ -319,6 +319,45 @@ func initDatabase() *sql.DB {
 		log.Fatal("Unable to create idoma_language_data table:", err)
 	}
 
+	_, err = db.Exec(`
+		ALTER TABLE idoma_language_data
+		ADD COLUMN IF NOT EXISTS dialect TEXT NOT NULL DEFAULT ''
+	`)
+	if err != nil {
+		log.Fatal("Unable to add Idoma dialect metadata:", err)
+	}
+
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS idoma_translation_suggestions (
+			id BIGSERIAL PRIMARY KEY,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			english TEXT NOT NULL,
+			idoma TEXT NOT NULL,
+			dialect TEXT NOT NULL DEFAULT 'Unspecified',
+			source TEXT NOT NULL,
+		notes TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending'
+				CHECK (status IN ('pending', 'approved', 'rejected')),
+			reviewed_by INTEGER REFERENCES users(id),
+			speaker_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+			speaker_dialect TEXT NOT NULL DEFAULT '',
+			review_note TEXT NOT NULL DEFAULT '',
+			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			reviewed_at TIMESTAMP
+		)
+	`)
+	if err != nil {
+		log.Fatal("Unable to create Idoma translation suggestions table:", err)
+	}
+
+	_, err = db.Exec(`
+		CREATE INDEX IF NOT EXISTS idx_idoma_translation_suggestions_status
+		ON idoma_translation_suggestions(status, created_at)
+	`)
+	if err != nil {
+		log.Fatal("Unable to create Idoma translation suggestions index:", err)
+	}
+
 	var languageCount int
 	err = db.QueryRow("SELECT COUNT(*) FROM idoma_language_data").Scan(&languageCount)
 	if err != nil {

@@ -59,11 +59,12 @@ func findIdomaTranslation(englishText string) (string, string, error) {
 type TranslationMatch struct {
 	Idoma   string
 	English string
+	Dialect string
 }
 
 func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
 	rows, err := db.Query(`
-		SELECT idoma, english
+		SELECT idoma, english, dialect
 		FROM idoma_language_data
 		WHERE to_tsvector('simple', english) @@ plainto_tsquery('simple', $1)
                 OR LOWER(english) LIKE '%' || LOWER($1) || '%'
@@ -83,6 +84,7 @@ func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
 		if err := rows.Scan(
 			&match.Idoma,
 			&match.English,
+			&match.Dialect,
 		); err != nil {
 			return nil, err
 		}
@@ -311,29 +313,53 @@ func aiTranslateHandler(w http.ResponseWriter, r *http.Request) {
 	var text string
 	var matches []TranslationMatch
 	var translationError string
+	var aiTranslation string
+	suggestionMessage := ""
+	modelConfigured := idomaTranslatorConfigured()
 
 	if r.Method == http.MethodPost {
 		text = r.FormValue("text")
 
 		if text != "" {
+			if modelConfigured {
+				ctx, cancel := context.WithTimeout(r.Context(), 125*time.Second)
+				aiTranslation, err = translateWithIdomaModel(ctx, text)
+				cancel()
+				if err != nil {
+					log.Printf("IDOMA translation model error: %v", err)
+					translationError = "AI translation is temporarily unavailable. Showing saved dictionary matches if available."
+				}
+			}
+
 			matches, err = searchIdomaTranslations(text)
 			if err != nil {
 				log.Printf("IDOMA translator database error: %v", err)
-				translationError = "Unable to search the IDOMA translation database."
+				if aiTranslation == "" {
+					translationError = "Unable to search the IDOMA translation database."
+				}
 			}
 		}
 	}
+	if r.URL.Query().Get("submitted") == "1" {
+		suggestionMessage = "Thank you. Your suggestion is waiting for review and won't enter the verified dictionary until approved."
+	}
 
 	data := struct {
-		Username string
-		Text     string
-		Matches  []TranslationMatch
-		Error    string
+		Username          string
+		Text              string
+		AITranslation     string
+		ModelConfigured   bool
+		Matches           []TranslationMatch
+		Error             string
+		SuggestionMessage string
 	}{
-		Username: username,
-		Text:     text,
-		Matches:  matches,
-		Error:    translationError,
+		Username:          username,
+		Text:              text,
+		AITranslation:     aiTranslation,
+		ModelConfigured:   modelConfigured,
+		Matches:           matches,
+		Error:             translationError,
+		SuggestionMessage: suggestionMessage,
 	}
 
 	tmpl, err := template.ParseFiles("templates/translate.html")

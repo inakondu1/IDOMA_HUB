@@ -231,6 +231,8 @@ func main() {
 	http.HandleFunc("/build-sentences", idomaReferenceHandler)
 	http.HandleFunc("/ai", aiHandler)
 	http.HandleFunc("/ai/translate", aiTranslateHandler)
+	http.HandleFunc("/ai/translate/suggest", idomaSuggestionSubmitHandler)
+	http.HandleFunc("/admin/idoma-suggestions", adminIdomaSuggestionsHandler)
 	http.HandleFunc("/bible", bibleHandler)
 	http.HandleFunc("/culture", cultureHandler)
 	http.HandleFunc("/lessons", lessonsHandler)

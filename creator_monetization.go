@@ -34,6 +34,11 @@ type AdminMonetizationData struct {
 	Message      string
 }
 
+// Creator monetization stays paused unless the platform owner explicitly enables it.
+func creatorMonetizationEnabled() bool {
+	return strings.EqualFold(strings.TrimSpace(os.Getenv("CREATOR_MONETIZATION_ENABLED")), "true")
+}
+
 func establishConfiguredOwner() {
 	email := strings.TrimSpace(os.Getenv("IDOMA_HUB_OWNER_EMAIL"))
 	if email == "" {
@@ -109,6 +114,10 @@ func creatorStudioHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		if !validSameOriginRequest(r) {
 			http.Error(w, "Invalid request origin.", http.StatusForbidden)
+			return
+		}
+		if !creatorMonetizationEnabled() {
+			http.Error(w, "Creator monetization is temporarily paused.", http.StatusServiceUnavailable)
 			return
 		}
 		if r.FormValue("action") != "apply" {
@@ -188,11 +197,13 @@ func creatorStudioHandler(w http.ResponseWriter, r *http.Request) {
 		Status  string
 		Note    string
 		Message string
+		Enabled bool
 	}{
 		Title:   "Creator Studio - IDOMA HUB",
 		Status:  status,
 		Note:    note,
 		Message: message,
+		Enabled: creatorMonetizationEnabled(),
 	}
 
 	if err := tmpl.Execute(w, data); err != nil {
@@ -233,6 +244,10 @@ func adminMonetizationHandler(w http.ResponseWriter, r *http.Request) {
 			decision := strings.TrimSpace(r.FormValue("decision"))
 			if decision != "approved" && decision != "rejected" && decision != "suspended" {
 				http.Error(w, "Invalid review decision.", http.StatusBadRequest)
+				return
+			}
+			if decision == "approved" && !creatorMonetizationEnabled() {
+				http.Error(w, "Creator monetization is temporarily paused; approvals are disabled.", http.StatusServiceUnavailable)
 				return
 			}
 

@@ -42,7 +42,7 @@
 
             <p>
                 Welcome {{.Username}}.
-                Translate English into Idoma using the IDOMA HUB translation database.
+                Translate English into Idoma with the AI model and compare it with saved dictionary entries.
             </p>
         </section>
 
@@ -64,6 +64,14 @@
                 Enter an English word, phrase, or sentence.
             </p>
 
+            {{if .ModelConfigured}}
+            <p class="ai-model-status">AI translation is connected. Machine translations are drafts; check important wording with a fluent Idoma speaker.</p>
+            {{else}}
+            <p class="ai-model-status">AI model is not connected yet. Saved dictionary matches are still available.</p>
+            {{end}}
+
+            {{if .SuggestionMessage}}<p class="ai-response">{{.SuggestionMessage}}</p>{{end}}
+
             <form method="POST" action="/ai/translate" class="ai-chat-form">
 
                 <textarea
@@ -77,6 +85,16 @@
                 </button>
 
             </form>
+
+            {{if .AITranslation}}
+            <div class="ai-response">
+                <h2>AI Translation (draft)</h2>
+                <div class="translation-result">
+                    <p><strong>English:</strong><br>{{.Text}}</p>
+                    <p><strong>Idoma:</strong><br>{{.AITranslation}}</p>
+                </div>
+            </div>
+            {{end}}
 
             {{if .Matches}}
             <div class="ai-response">
@@ -94,6 +112,7 @@
                     <p><strong>Idoma:</strong><br>
                         {{.Idoma}}
                     </p>
+                    {{if .Dialect}}<p><strong>Dialect:</strong> {{.Dialect}}</p>{{end}}
 
                 </div>
                 {{end}}
@@ -101,7 +120,32 @@
             </div>
             {{end}}
 
-            {{if and .Text (not .Matches) (not .Error)}}
+            {{if .Text}}
+            <div class="ai-response">
+                <h2>Suggest an Idoma correction</h2>
+                <p>Your suggestion stays pending until an administrator records a fluent-speaker review.</p>
+                <form method="POST" action="/ai/translate/suggest" class="ai-chat-form">
+                    <input type="hidden" name="english" value="{{.Text}}">
+                    <label for="suggested_idoma">Suggested Idoma</label>
+                    <textarea id="suggested_idoma" name="idoma" maxlength="2000" required>{{.AITranslation}}</textarea>
+                    <label for="suggestion_dialect">Dialect or community</label>
+                    <select id="suggestion_dialect" name="dialect" required>
+                        <option value="Unspecified">Unspecified</option>
+                        <option>Otukpo</option><option>Edumoga</option><option>Oglewu</option>
+                        <option>Agatu</option><option>Ado</option><option>Okpoga</option>
+                        <option>Otukpa</option><option>Orokam</option><option>Owukpa</option>
+                        <option>Other</option>
+                    </select>
+                    <label for="suggestion_source">Source or basis</label>
+                    <input id="suggestion_source" name="source" maxlength="300" placeholder="For example: fluent speaker, book, or dictionary" required>
+                    <label for="suggestion_notes">Notes (optional)</label>
+                    <textarea id="suggestion_notes" name="notes" maxlength="1000" placeholder="Add context or explain a tone/dialect variant"></textarea>
+                    <button type="submit" class="ai-ask-button">Submit for review</button>
+                </form>
+            </div>
+            {{end}}
+
+            {{if and .Text (not .Matches) (not .AITranslation) (not .Error)}}
             <div class="ai-response">
                 <h2>No matching translations found</h2>
                 <p>
