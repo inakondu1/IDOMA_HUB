@@ -34,6 +34,8 @@ type AdminMonetizationData struct {
 	Message      string
 }
 
+const creatorMonetizationPaused = true
+
 func establishConfiguredOwner() {
 	email := strings.TrimSpace(os.Getenv("IDOMA_HUB_OWNER_EMAIL"))
 	if email == "" {
@@ -100,6 +102,11 @@ func getAdminRole(userID int) string {
 }
 
 func creatorStudioHandler(w http.ResponseWriter, r *http.Request) {
+	if creatorMonetizationPaused {
+		http.Error(w, "Creator monetization is temporarily paused while we improve Idoma translation. ", http.StatusServiceUnavailable)
+		return
+	}
+
 	userID, loggedIn := getUserIDFromSession(r)
 	if !loggedIn {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -201,6 +208,11 @@ func creatorStudioHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func adminMonetizationHandler(w http.ResponseWriter, r *http.Request) {
+	if creatorMonetizationPaused {
+		http.Error(w, "Creator monetization administration is temporarily paused. ", http.StatusServiceUnavailable)
+		return
+	}
+
 	userID, loggedIn := getUserIDFromSession(r)
 	if !loggedIn {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
