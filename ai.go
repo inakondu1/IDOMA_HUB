@@ -57,13 +57,14 @@ func findIdomaTranslation(englishText string) (string, string, error) {
 }
 
 type TranslationMatch struct {
-	Idoma   string
-	English string
+    Idoma   string
+    English string
+    Dialect string
 }
 
 func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
 	rows, err := db.Query(`
-		SELECT idoma, english
+		SELECT idoma, english, dialect
 		FROM idoma_language_data
 		WHERE to_tsvector('simple', english) @@ plainto_tsquery('simple', $1)
                 OR LOWER(english) LIKE '%' || LOWER($1) || '%'
@@ -83,6 +84,7 @@ func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
 		if err := rows.Scan(
 			&match.Idoma,
 			&match.English,
+					&match.Dialect,
 		); err != nil {
 			return nil, err
 		}

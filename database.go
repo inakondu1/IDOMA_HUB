@@ -327,6 +327,14 @@ func initDatabase() *sql.DB {
 		log.Fatal("Unable to create idoma_language_data table:", err)
 	}
 
+	_, err = db.Exec(`
+	    ALTER TABLE idoma_language_data
+	    ADD COLUMN IF NOT EXISTS dialect TEXT NOT NULL DEFAULT ''
+	`)
+	if err != nil {
+	    log.Fatal("Unable to add Idoma dialect metadata:", err)
+	}
+
 	var languageCount int
 	err = db.QueryRow("SELECT COUNT(*) FROM idoma_language_data").Scan(&languageCount)
 	if err != nil {
