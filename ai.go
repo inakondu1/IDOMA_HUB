@@ -57,9 +57,9 @@ func findIdomaTranslation(englishText string) (string, string, error) {
 }
 
 type TranslationMatch struct {
-    Idoma   string
-    English string
-    Dialect string
+	Idoma   string
+	English string
+	Dialect string
 }
 
 func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
@@ -84,7 +84,7 @@ func searchIdomaTranslations(englishText string) ([]TranslationMatch, error) {
 		if err := rows.Scan(
 			&match.Idoma,
 			&match.English,
-					&match.Dialect,
+			&match.Dialect,
 		); err != nil {
 			return nil, err
 		}
@@ -313,29 +313,44 @@ func aiTranslateHandler(w http.ResponseWriter, r *http.Request) {
 	var text string
 	var matches []TranslationMatch
 	var translationError string
+	var aiTranslation string
+	modelConfigured := idomaSpaceConfigured()
 
 	if r.Method == http.MethodPost {
 		text = r.FormValue("text")
 
 		if text != "" {
+			if modelConfigured {
+				aiTranslation, err = translateEnglishToIdomaWithSpace(text)
+				if err != nil {
+					log.Printf("IDOMA Hugging Face translation error: %v", err)
+					translationError = "AI translation is temporarily unavailable. Saved dictionary matches are still shown."
+				}
+			}
 			matches, err = searchIdomaTranslations(text)
 			if err != nil {
 				log.Printf("IDOMA translator database error: %v", err)
-				translationError = "Unable to search the IDOMA translation database."
+				if aiTranslation == "" {
+					translationError = "Unable to search the IDOMA translation database."
+				}
 			}
 		}
 	}
 
 	data := struct {
-		Username string
-		Text     string
-		Matches  []TranslationMatch
-		Error    string
+		Username        string
+		Text            string
+		Matches         []TranslationMatch
+		Error           string
+		AITranslation   string
+		ModelConfigured bool
 	}{
-		Username: username,
-		Text:     text,
-		Matches:  matches,
-		Error:    translationError,
+		Username:        username,
+		Text:            text,
+		Matches:         matches,
+		Error:           translationError,
+		AITranslation:   aiTranslation,
+		ModelConfigured: modelConfigured,
 	}
 
 	tmpl, err := template.ParseFiles("templates/translate.html")

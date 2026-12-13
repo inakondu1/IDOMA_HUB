@@ -59,6 +59,11 @@
                 Enter an English word, phrase, or sentence.
             </p>
 
+            {{if .ModelConfigured}}
+            <p>AI sentence translation is configured. Treat its output as a draft and check it with a fluent Idoma speaker.</p>
+            {{else}}
+            <p>AI sentence translation is not connected. Saved dictionary matches are still available.</p>
+            {{end}}
             <form method="POST" action="/ai/translate" class="ai-chat-form">
 
                 <textarea
@@ -73,6 +78,15 @@
 
             </form>
 
+            {{if .AITranslation}}
+            <div class="ai-response">
+                <h2>AI Translation (draft)</h2>
+                <div class="translation-result">
+                    <p><strong>English:</strong><br>{{.Text}}</p>
+                    <p><strong>Idoma draft:</strong><br>{{.AITranslation}}</p>
+                </div>
+            </div>
+            {{end}}
             {{if .Matches}}
             <div class="ai-response">
 
@@ -97,7 +111,7 @@
             </div>
             {{end}}
 
-            {{if and .Text (not .Matches) (not .Error)}}
+            {{if and .Text (not .Matches) (not .AITranslation) (not .Error)}}
             <div class="ai-response">
                 <h2>No matching translations found</h2>
                 <p>
